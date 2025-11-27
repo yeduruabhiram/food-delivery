@@ -1,0 +1,53 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check file size (max 5MB)
+    function isValidSize() {
+      return request.resource.size < 5 * 1024 * 1024;
+    }
+    
+    // Helper function to check if file is an image
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    // User profile images
+    match /users/{userId}/profile/{imageId} {
+      allow read: if true;
+      allow write: if isAuthenticated() && 
+                      request.auth.uid == userId && 
+                      isImage() && 
+                      isValidSize();
+    }
+    
+    // Food item images - anyone can read, only admins can write
+    match /foodItems/{imageId} {
+      allow read: if true;
+      allow write: if false; // Set to admin check in production
+    }
+    
+    // Category images
+    match /categories/{imageId} {
+      allow read: if true;
+      allow write: if false; // Set to admin check in production
+    }
+    
+    // Offer/Banner images
+    match /offers/{imageId} {
+      allow read: if true;
+      allow write: if false; // Set to admin check in production
+    }
+    
+    // Order/Receipt images
+    match /orders/{orderId}/{imageId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+  }
+}
